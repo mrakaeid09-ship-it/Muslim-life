@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muslim World</title>
+    <meta name="description" content="নামাজের সময়সূচী ও নোটিফিকেশন অ্যাপ">
+    <meta name="theme-color" content="#0f766e">
+    
+    <!-- PWA Manifest (Embedded Data URI) -->
+    <link rel="manifest" id="manifest-placeholder">
+
+    <style>
+        /* 
+         * ==========================================
+         * CSS Styles (Original)
+         * ==========================================
+         */
+        :root {
+            --primary: #0f766e;
+            --primary-dark: #115e59;
+            --accent: #2dd4bf;
+            --bg: #f0fdfa;
+            --card-bg: #ffffff;
+            --text: #134e4a;
+            --text-light: #5eead4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Header Section */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 20px;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        /* --- ADDED FOR DYNAMIC LOGO & NAME --- */
+        .dynamic-header-content {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .app-logo-img {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            border: 2px solid white;
+            object-fit: cover;
+            display: none; /* Hidden until loaded */
+            margin-bottom: 5px;
+        }
+        .app-title-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: none; /* Hidden until loaded */
+        }
+        /* ------------------------------------- */
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .location-badge {
+            font-size: 0.8rem;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .current-time-box h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .date-display {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .next-prayer {
+            margin-top: 10px;
+            background: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* Prayer List */
+        .prayer-list {
+            padding: 20px;
+            flex: 1;
+        }
+
+        .prayer-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border-left: 5px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .prayer-card.active {
+            background: #e0f2f1;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 2px 8px rgba(15, 118, 110, 0.15);
+        }
+
+        .prayer-name { font-weight: 600; font-size: 1.1rem; }
+        .prayer-time { font-weight: 700; color: var(--primary-dark); }
+
+        /* Settings & Controls */
+        .controls {
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .settings-group {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover { background: var(--primary-dark); }
+        
+        .btn-secondary {
+            background: #e2e8f0;
+            color: var(--text);
+            margin-top: 10px;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Install Prompt */
+        #install-btn { display: none; }
+
+        /* 
+         * ==========================================
+         * ADDED: Notification Modal CSS
+         * ==========================================
+         */
+        .custom-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s;
+        }
+        .modal-box {
+            background: white;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            position: relative;
+        }
+        .modal-media {
+            width: 100%;
+            max-height: 200px;
+            object-fit: cover;
+            background: #000;
+            display: none;
+        }
+        .modal-video-frame {
+            width: 100%;
+            height: 200px;
+            border: none;
+            display: none;
+        }
+        .modal-content-text {
+            padding: 20px;
+        }
+        .modal-content-text h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        .modal-content-text p {
+            font-size: 0.95rem;
+            color: #444;
+            line-height: 1.5;
+        }
+        .progress-bar {
+            height: 5px;
+            background: var(--primary);
+            width: 100%;
+            transition: width 6s linear; /* 6 seconds duration */
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen REMOVED -->
+
+    <div class="app-container">
+        <header>
+            <!-- ADDED: Dynamic Logo and Name Container -->
+            <div class="dynamic-header-content">
+                <img id="dynamic-logo" class="app-logo-img" src="" alt="App Logo">
+                <div id="dynamic-name" class="app-title-text"></div>
+            </div>
+            <!-- End Dynamic Content -->
+
+            <div class="header-top">
+                <div class="location-badge" id="location-status">
+                    <span>📍</span> <span id="location-text">লোকেশন খুঁজছে...</span>
+                </div>
+                <button id="install-btn" style="background:none; border:none; color:white; font-size:1.2rem;">⬇️</button>
+            </div>
+            
+            <div class="current-time-box">
+                <h1 id="clock">00:00</h1>
+                <div class="date-display" id="date-display">...</div>
+            </div>
+
+            <div class="next-prayer">
+                পরবর্তী নামাজ: <span id="next-prayer-name" style="font-weight:bold;">...</span> (<span id="next-prayer-time">...</span>)
+            </div>
+        </header>
+
+        <div class="prayer-list" id="prayer-list-container">
+            <!-- Prayer items will be injected via JS -->
+        </div>
+
+        <div class="controls">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <span>নোটিফিকেশন</span>
+                    <label class="switch">
+                        <input type="checkbox" id="notify-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span>মাজহাব (আছর)</span>
+                    <select id="calc-method" style="padding: 5px; border-radius: 5px;">
+                        <option value="Standard">স্ট্যান্ডার্ড (শাফেঈ)</option>
+                        <option value="Hanafi">হানাফী</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="app.refreshLocation()">
+                📍 লোকেশন রিফ্রেশ করুন
+            </button>
+        </div>
+    </div>
+
+    <!-- ADDED: Custom Notification Modal -->
+    <div class="custom-modal" id="firebase-modal">
+        <div class="modal-box">
+            <!-- Image Container -->
+            <img id="modal-img" class="modal-media" src="" alt="">
+            <!-- Video Container -->
+            <iframe id="modal-video" class="modal-video-frame" allowfullscreen></iframe>
+            
+            <div class="modal-content-text">
+                <h3 id="modal-title">শিরোনাম</h3>
+                <p id="modal-body">বার্তা...</p>
+            </div>
+            <div class="progress-bar" id="modal-progress"></div>
+        </div>
+    </div>
+
+    <script>
+        /* 
+         * ==========================================
+         * Existing JavaScript Logic (Unchanged Logic)
+         * ==========================================
+         */
+
+        // --- 1. Prayer Calculation Logic (Astronomy) ---
+        const PrayerCalc = {
+            calcTime(lat, lng, timezone, date, method) {
+                const times = {};
+                const d2r = d => d * (Math.PI / 180);
+                const r2d = r => r * (180 / Math.PI);
+                
+                const start = new Date(date.getFullYear(), 0, 0);
+                const diff = date - start;
+                const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+                const b = 2 * Math.PI * (dayOfYear - 81) / 365;
+                const declination = 23.45 * Math.sin(b);
+                
+                const b2 = 2 * Math.PI * (dayOfYear - 81) / 365; 
+                const eot = 9.87 * Math.sin(2 * b2) - 7.53 * Math.cos(b2) - 1.5 * Math.sin(b2);
+
+                const timeZoneMeridian = timezone * 15;
+                const noon = 12 + ((timeZoneMeridian - lng) / 15) - (eot / 60);
+                times.Dhuhr = noon;
+
+                const calcHourAngle = (angle, lat, dec) => {
+                    const cosH = (Math.sin(d2r(angle)) - Math.sin(d2r(lat)) * Math.sin(d2r(dec))) / (Math.cos(d2r(lat)) * Math.cos(d2r(dec)));
+                    if (cosH > 1 || cosH < -1) return null; 
+                    return r2d(Math.acos(cosH)) / 15;
+                };
+
+                const fajrAngle = -18; 
+                const haFajr = calcHourAngle(fajrAngle, lat, declination);
+                times.Fajr = noon - haFajr;
+
+                const sunriseAngle = -0.833;
+                const haSunrise = calcHourAngle(sunriseAngle, lat, declination);
+                times.Sunrise = noon - haSunrise;
+
+                const shadowLength = method === 'Hanafi' ? 2 : 1;
+                const angleAtNoon = Math.abs(lat - declination);
+                const asrAngle = -r2d(Math.atan(1 / (shadowLength + Math.tan(d2r(angleAtNoon)))));
+                const haAsr = calcHourAngle(asrAngle, lat, declination);
+                times.Asr = noon + haAsr;
+
+                times.Sunset = noon + haSunrise;
+                times.Maghrib = times.Sunset + (2/60); 
+
+                const ishaAngle = -18;
+                const haIsha = calcHourAngle(ishaAngle, lat, declination);
+                times.Isha = noon + haIsha;
+
+                return times;
+            },
+
+            formatTime(decimalTime) {
+                let hours = Math.floor(decimalTime);
+                let minutes = Math.floor((decimalTime - hours) * 60);
+                
+                if (hours < 0) hours += 24;
+                if (hours >= 24) hours -= 24;
+
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12;
+                hours = hours ? hours : 12; 
+                const mStr = minutes < 10 ? '0' + minutes : minutes;
+                return `${hours}:${mStr} ${ampm}`;
+            },
+
+            getDecimalFromDate(date) {
+                return date.getHours() + (date.getMinutes() / 60) + (date.getSeconds() / 3600);
+            }
+        };
+
+        // --- 2. Main App Logic ---
+        const app = {
+            state: {
+                lat: null,
+                lng: null,
+                method: localStorage.getItem('calcMethod') || 'Standard', 
+                notifications: localStorage.getItem('notifications') === 'true',
+                lastNotified: ''
+            },
+            
+            prayers: [
+                { id: 'Fajr', name: 'ফজর' },
+                { id: 'Dhuhr', name: 'জোহর' },
+                { id: 'Asr', name: 'আছর' },
+                { id: 'Maghrib', name: 'মাগরিব' },
+                { id: 'Isha', name: 'এশা' }
+            ],
+
+            init() {
+                document.getElementById('calc-method').value = this.state.method;
+                document.getElementById('notify-toggle').checked = this.state.notifications;
+
+                document.getElementById('calc-method').addEventListener('change', (e) => {
+                    this.state.method = e.target.value;
+                    localStorage.setItem('calcMethod', this.state.method);
+                    this.updateUI();
+                });
+
+                document.getElementById('notify-toggle').addEventListener('change', (e) => {
+                    this.state.notifications = e.target.checked;
+                    localStorage.setItem('notifications', this.state.notifications);
+                    if (this.state.notifications) Notification.requestPermission();
+                });
+
+                this.getLocation();
+                setInterval(() => this.updateClock(), 1000);
+                this.registerSW();
+            },
+
+            getLocation() {
+                const locText = document.getElementById('location-text');
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            this.state.lat = position.coords.latitude;
+                            this.state.lng = position.coords.longitude;
+                            locText.innerText = "লোকেশন সেট হয়েছে";
+                            localStorage.setItem('cachedLat', this.state.lat);
+                            localStorage.setItem('cachedLng', this.state.lng);
+                            this.updateUI();
+                            // Loader Hide Logic Removed
+                        },
+                        (error) => {
+                            const cLat = localStorage.getItem('cachedLat');
+                            const cLng = localStorage.getItem('cachedLng');
+                            if(cLat) {
+                                this.state.lat = parseFloat(cLat);
+                                this.state.lng = parseFloat(cLng);
+                                locText.innerText = "সেভ করা লোকেশন";
+                            } else {
+                                this.state.lat = 23.8103; 
+                                this.state.lng = 90.4125;
+                                locText.innerText = "ঢাকা (ডিফল্ট)";
+                                alert("লোকেশন পারমিশন পাওয়া যায়নি। ঢাকার সময় দেখানো হচ্ছে।");
+                            }
+                            this.updateUI();
+                            // Loader Hide Logic Removed
+                        }
+                    );
+                } else {
+                    locText.innerText = "জিওলোকেশন সাপোর্ট নেই";
+                    // Loader Hide Logic Removed
+                }
+            },
+
+            refreshLocation() {
+                document.getElementById('location-text').innerText = "আপডেট হচ্ছে...";
+                this.getLocation();
+            },
+
+            updateUI() {
+                if (!this.state.lat) return;
+                const date = new Date();
+                const times = PrayerCalc.calcTime(this.state.lat, this.state.lng, -date.getTimezoneOffset()/60, date, this.state.method);
+                
+                const listContainer = document.getElementById('prayer-list-container');
+                listContainer.innerHTML = '';
+                const currentDecimal = PrayerCalc.getDecimalFromDate(date);
+                let nextPrayerFound = false;
+
+                this.prayers.forEach(p => {
+                    const timeVal = times[p.id];
+                    const formatted = PrayerCalc.formatTime(timeVal);
+                    
+                    const el = document.createElement('div');
+                    el.className = 'prayer-card';
+                    
+                    if (!nextPrayerFound && timeVal > currentDecimal) {
+                        el.classList.add('active');
+                        document.getElementById('next-prayer-name').innerText = p.name;
+                        document.getElementById('next-prayer-time').innerText = formatted;
+                        nextPrayerFound = true;
+                    }
+
+                    el.innerHTML = `
+                        <span class="prayer-name">${p.name}</span>
+                        <span class="prayer-time">${formatted}</span>
+                    `;
+                    listContainer.appendChild(el);
+                    this.checkNotification(p.name, timeVal, currentDecimal);
+                });
+
+                if (!nextPrayerFound) {
+                    document.getElementById('next-prayer-name').innerText = "ফজর (আগামীকাল)";
+                    document.getElementById('next-prayer-time').innerText = "পরবর্তী";
+                }
+            },
+
+            updateClock() {
+                const now = new Date();
+                let h = now.getHours();
+                let m = now.getMinutes();
+                let s = now.getSeconds();
+                let ampm = h >= 12 ? 'PM' : 'AM';
+                h = h % 12;
+                h = h ? h : 12;
+                m = m < 10 ? '0'+m : m;
+                document.getElementById('clock').innerText = `${h}:${m} ${ampm}`;
+
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', calendar: 'islamic' };
+                document.getElementById('date-display').innerText = now.toLocaleDateString('bn-BD', options);
+                if (s === 0) this.updateUI();
+            },
+
+            checkNotification(name, prayerTimeDecimal, currentTimeDecimal) {
+                if (!this.state.notifications) return;
+                const diff = Math.abs(prayerTimeDecimal - currentTimeDecimal); 
+                if (diff < 0.016) { 
+                    const key = `${name}-${new Date().getHours()}`; 
+                    if (this.state.lastNotified !== key) {
+                        this.sendNotification(name);
+                        this.state.lastNotified = key;
+                    }
+                }
+            },
+
+            sendNotification(prayerName) {
+                const title = "নামাজের সময় হয়েছে";
+                const body = `এখন ${prayerName} নামাজের সময়।`;
+                if (Notification.permission === 'granted') {
+                    if (navigator.serviceWorker.controller) {
+                        navigator.serviceWorker.controller.postMessage({
+                            type: 'NOTIFY',
+                            title: title,
+                            body: body
+                        });
+                    } else {
+                        new Notification(title, { body: body, icon: 'https://cdn-icons-png.flaticon.com/512/5400/5400609.png' });
+                    }
+                }
+            },
+
+            registerSW() {
+                const manifest = {
+                    "name": "Islamic Prayer",
+                    "short_name": "PrayerApp",
+                    "start_url": ".",
+                    "display": "standalone",
+                    "background_color": "#f0fdfa",
+                    "theme_color": "#0f766e",
+                    "icons": [{
+                        "src": "https://cdn-icons-png.flaticon.com/512/5400/5400609.png",
+                        "sizes": "512x512",
+                        "type": "image/png"
+                    }]
+                };
+                const stringManifest = JSON.stringify(manifest);
+                const blobManifest = new Blob([stringManifest], {type: 'application/json'});
+                const manifestURL = URL.createObjectURL(blobManifest);
+                document.getElementById('manifest-placeholder').setAttribute('href', manifestURL);
+
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('message', (event) => {
+                        if (event.data && event.data.type === 'NOTIFY') {
+                            self.registration.showNotification(event.data.title, {
+                                body: event.data.body,
+                                icon: 'https://cdn-icons-png.flaticon.com/512/5400/5400609.png'
+                            });
+                        }
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(
+                            fetch(e.request).catch(() => {
+                                return new Response('Offline Mode Active');
+                            })
+                        );
+                    });
+                `;
+                const blobSW = new Blob([swCode], {type: "text/javascript"});
+                const swURL = URL.createObjectURL(blobSW);
+
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register(swURL)
+                        .then(() => console.log('SW Registered'))
+                        .catch(err => console.log('SW Fail:', err));
+                }
+
+                let deferredPrompt;
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    deferredPrompt = e;
+                    const btn = document.getElementById('install-btn');
+                    btn.style.display = 'block';
+                    btn.addEventListener('click', () => {
+                        deferredPrompt.prompt();
+                        deferredPrompt.userChoice.then((choiceResult) => {
+                            if (choiceResult.outcome === 'accepted') {
+                                btn.style.display = 'none';
+                            }
+                        });
+                    });
+                });
+            }
+        };
+        app.init();
+    </script>
+
+    <!-- 
+      ==========================================
+      ADDED: Firebase Integration Script
+      ==========================================
+    -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // ⚠️ আপনার ফায়ারবেস কনফিগ এখানে বসান
+        const firebaseConfig = {
+            apiKey: "AIzaSyA9AX3Lgnqeq_8DHhsRqI-3DWvPCzBN-tI",
+            authDomain: "fire-55861.firebaseapp.com",
+            databaseURL: "https://fire-55861-default-rtdb.firebaseio.com",
+            projectId: "fire-55861",
+            storageBucket: "fire-55861.firebasestorage.app",
+            messagingSenderId: "453917271472",
+            appId: "1:453917271472:web:9f5b20893d63bbb2d26275"
+        };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const db = getDatabase(fbApp);
+
+        // 1. Dynamic Name & Logo Listener
+        const configRef = ref(db, 'config');
+        onValue(configRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                if (data.appName) {
+                    const nameEl = document.getElementById('dynamic-name');
+                    nameEl.innerText = data.appName;
+                    nameEl.style.display = 'block';
+                    document.title = data.appName; // Also update browser tab title
+                }
+                if (data.appLogo) {
+                    const logoEl = document.getElementById('dynamic-logo');
+                    logoEl.src = data.appLogo;
+                    logoEl.style.display = 'block';
+                }
+            }
+        });
+
+        // 2. Notification Listener
+        const notifRef = ref(db, 'notification');
+        let initialLoad = true;
+
+        onValue(notifRef, (snapshot) => {
+            const data = snapshot.val();
+            
+            // Prevent showing notification on first page load
+            if (initialLoad) {
+                initialLoad = false;
+                return;
+            }
+
+            // Show only if timestamp is recent (within 2 minutes)
+            // to avoid showing old alerts if someone reloads the page
+            if (data && data.timestamp > (Date.now() - 120000)) { 
+                showCustomModal(data);
+            }
+        });
+
+        // Helper to Show Modal
+        function showCustomModal(data) {
+            const modal = document.getElementById('firebase-modal');
+            const mTitle = document.getElementById('modal-title');
+            const mBody = document.getElementById('modal-body');
+            const mImg = document.getElementById('modal-img');
+            const mVideo = document.getElementById('modal-video');
+            const mProgress = document.getElementById('modal-progress');
+
+            // Reset Content
+            mTitle.innerText = data.title || "নতুন বার্তা";
+            mBody.innerText = data.message || "";
+            mImg.style.display = 'none';
+            mVideo.style.display = 'none';
+            mVideo.src = ""; // Stop previous video
+
+            // Handle Image
+            if(data.image) {
+                mImg.src = data.image;
+                mImg.style.display = 'block';
+            }
+
+            // Handle Video (YouTube Embed / Social Embed)
+            if(data.video) {
+                mVideo.src = data.video; // Must be an embed link
+                mVideo.style.display = 'block';
+            }
+
+            // Show Modal
+            modal.style.display = 'flex';
+            
+            // Reset Animation Bar
+            mProgress.style.width = '100%';
+            // Trigger reflow
+            void mProgress.offsetWidth; 
+            // Start shrinking
+            mProgress.style.width = '0%';
+
+            // Close after 6 seconds
+            setTimeout(() => {
+                modal.style.display = 'none';
+                mVideo.src = ""; // Stop Audio
+            }, 6000);
+        }
+    </script>
+</body>
+</html>
